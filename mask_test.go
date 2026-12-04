@@ -166,6 +166,23 @@ func TestMask_InvalidJSONUntouched(t *testing.T) {
 	}
 }
 
+// TestMask_CSVUntouched: a body that only begins with a JSON value, as a CSV report whose first field is quoted, is
+// not JSON, and is kept whole, not cut to that first value.
+func TestMask_CSVUntouched(t *testing.T) {
+	const body = "\"Symbol\",\"Description\",\"TradeID\"\n\"AA\",\"ALCOA CORP\",\"1592914390\"\n"
+
+	ias := Interactions{{
+		Response: Response{Headers: http.Header{"Content-Type": {"text/plain;charset=UTF-8"}}, Body: Body(body)},
+	}}
+
+	ias.Mask()
+	ias.TrimBodies(MaxStringLen)
+
+	if got := string(ias[0].Response.Body); got != body {
+		t.Errorf("CSV body was altered: %q", got)
+	}
+}
+
 func TestMask_EmptyBody(t *testing.T) {
 	ias := Interactions{{Response: Response{}}}
 
