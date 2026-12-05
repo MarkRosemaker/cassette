@@ -149,6 +149,18 @@ func TestReplay(t *testing.T) {
 				{method: "GET", url: api + "/a", headers: http.Header{"X-Finnhub-Token": {"a-longer-test-key"}}, want: `"ok"`},
 			},
 		},
+		"a query value masked on either side matches any value": {
+			recorded: []*cassette.Interaction{
+				recorded(t, "GET", api+"/a?q=1&t=TOKEN", "", 200, `"named"`),
+				recorded(t, "GET", api+"/b?q=1&t=****", "", 200, `"masked"`),
+			},
+			calls: []request{
+				{method: "GET", url: api + "/a?t=%2A%2A%2A%2A&q=1", want: `"named"`},
+				{method: "GET", url: api + "/b?q=1&t=a-real-key", want: `"masked"`},
+				{method: "GET", url: api + "/a?q=2&t=****", want: `GET https://api.example.com/a?q=2&t=****: no recorded interaction`},
+				{method: "GET", url: api + "/a?q=1&t=other", want: `GET https://api.example.com/a?q=1&t=other: no recorded interaction`},
+			},
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
