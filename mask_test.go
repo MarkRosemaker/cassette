@@ -11,6 +11,7 @@ func TestMask_Headers(t *testing.T) {
 		Request: Request{Headers: http.Header{
 			"Authorization": {"Bearer secret-token-value"},
 			"X-Api-User":    {"11111111-2222-3333-4444-555555555555"},
+			"X-Csrftoken":   {"wJTb2QlG9hUFRY5ej80WhWpvutZMfYSD"},
 			"Accept":        {"application/json"},
 		}},
 		Response: Response{Headers: http.Header{
@@ -29,6 +30,11 @@ func TestMask_Headers(t *testing.T) {
 	// Shape-preserving: a UUID is replaced by a UUID.
 	if got := req.Get("X-Api-User"); got != "00000000-0000-0000-0000-000000000000" {
 		t.Errorf("X-Api-User = %q", got)
+	}
+
+	// Django's CSRF header, as LeetCode's API reads it.
+	if got := req.Get("X-Csrftoken"); got != strings.Repeat("*", 32) {
+		t.Errorf("X-Csrftoken = %q", got)
 	}
 
 	if got := req.Get("Accept"); got != "application/json" {
