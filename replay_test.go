@@ -218,7 +218,7 @@ func TestReplay_RecordMisses(t *testing.T) {
 	sent := 0
 	server := roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		sent++
-		return &http.Response{StatusCode: 201, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`"new"`))}, nil
+		return &http.Response{StatusCode: http.StatusCreated, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`"new"`))}, nil
 	})
 
 	rec := cassette.Replay(cassette.Interactions{recorded(t, "GET", "https://api.example.com/old", "", 200, `"old"`)}, cassette.RecordMisses(server))
@@ -230,7 +230,7 @@ func TestReplay_RecordMisses(t *testing.T) {
 	}
 
 	ias := rec.Interactions()
-	if sent != 1 || len(ias) != 2 || ias[1].Response.StatusCode != 201 || ias[1].Request.URL.RawQuery != "a=1&b=2" {
+	if sent != 1 || len(ias) != 2 || ias[1].Response.StatusCode != http.StatusCreated || ias[1].Request.URL.RawQuery != "a=1&b=2" {
 		t.Fatalf("got %d sent and %d interactions, want the miss sent once and recorded with its query sorted", sent, len(ias))
 	}
 }
