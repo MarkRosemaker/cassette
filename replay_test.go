@@ -48,7 +48,7 @@ func call(t *testing.T, rt http.RoundTripper, method, rawURL, body string, heade
 		req.Header = http.Header{}
 	}
 
-	if body != "" {
+	if body != "" && req.Header.Get("Content-Type") == "" {
 		req.Header.Set("Content-Type", "application/json")
 	}
 
@@ -147,6 +147,20 @@ func TestReplay(t *testing.T) {
 			calls: []request{
 				{method: "GET", url: api + "/a", want: `GET https://api.example.com/a: no recorded interaction`},
 				{method: "GET", url: api + "/a", headers: http.Header{"X-Finnhub-Token": {"a-longer-test-key"}}, want: `"ok"`},
+			},
+		},
+		"a form, its body omitted, is matched by its media type, not its boundary": {
+			recorded: []*cassette.Interaction{func() *cassette.Interaction {
+				ia := recorded(t, "POST", api+"/chunk", "", 200, `"ok"`)
+				ia.Request.Headers = http.Header{"Content-Type": {"multipart/form-data; boundary=recorded"}}
+				ia.Request.BodyOmitted = true
+
+				return ia
+			}()},
+			opts: []cassette.Option{cassette.WithMatcher(cassette.MatchRequest(cassette.CompareHeaders()))},
+			calls: []request{
+				{method: "POST", url: api + "/chunk", body: "\x00", headers: http.Header{"Content-Type": {"application/octet-stream"}}, want: `POST https://api.example.com/chunk: no recorded interaction`},
+				{method: "POST", url: api + "/chunk", body: "--sent--", headers: http.Header{"Content-Type": {"multipart/form-data; boundary=sent"}}, want: `"ok"`},
 			},
 		},
 		"a query value masked on either side matches any value": {
