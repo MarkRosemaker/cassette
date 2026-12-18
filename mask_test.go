@@ -2,6 +2,8 @@ package cassette
 
 import (
 	"net/http"
+	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -134,6 +136,30 @@ func TestMask_Values(t *testing.T) {
 	want := `{"id":"00000000-0000-0000-0000-000000000000",` +
 		`"ownerId":"00000000-0000-0000-0000-000000000000","other":"keep-me","n":5}`
 	if got := string(ias[0].Response.Body); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
+// TestMask_ValuesInPath covers a session an API carries as a segment of its path, which no key names.
+func TestMask_ValuesInPath(t *testing.T) {
+	const session = "0123456789abcdefghij"
+
+	u, err := url.Parse("https://api.example.com/folder/list.json/" + session + "/0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	file := filepath.Join(t.TempDir(), "interactions.json")
+	if err := AddInteraction(file, &Interaction{Request: Request{Method: http.MethodGet, URL: *u}}, MaskValues(session)); err != nil {
+		t.Fatal(err)
+	}
+
+	ias, err := InteractionsReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got, want := ias[0].Request.URL.String(), "https://api.example.com/folder/list.json/********************/0"; got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
 }
