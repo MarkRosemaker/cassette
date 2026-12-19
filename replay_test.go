@@ -175,6 +175,14 @@ func TestReplay(t *testing.T) {
 				{method: "GET", url: api + "/a?q=1&t=other", want: `GET https://api.example.com/a?q=1&t=other: no recorded interaction`},
 			},
 		},
+		"a path segment masked on either side matches any value": {
+			recorded: []*cassette.Interaction{recorded(t, "GET", api+"/list/****/f1", "", 200, `"listed"`)},
+			calls: []request{
+				{method: "GET", url: api + "/list/a-real-session/f1", want: `"listed"`},
+				{method: "GET", url: api + "/list/%2A%2A%2A%2A/f1", want: `"listed"`},
+				{method: "GET", url: api + "/list/a-real-session/f2", want: `GET https://api.example.com/list/a-real-session/f2: no recorded interaction`},
+			},
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
