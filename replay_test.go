@@ -235,6 +235,33 @@ func TestReplay_OptionalAuthorization(t *testing.T) {
 	}
 }
 
+// TestReplay_AuthorizationMaskedWhole: a recording made before masking kept every scheme has an Authorization of
+// asterisks alone, which names no scheme and matches any, while one that kept its scheme is matched by it.
+func TestReplay_AuthorizationMaskedWhole(t *testing.T) {
+	t.Parallel()
+
+	for recordedAs, want := range map[string]map[string]bool{
+		strings.Repeat("*", 54):   {"DeepL-Auth-Key x": true, "Bearer x": true, "": false},
+		"DeepL-Auth-Key ********": {"DeepL-Auth-Key x": true, "Bearer x": false},
+	} {
+		for sent, match := range want {
+			ia := recorded(t, "GET", "https://api.example.com/feed", "", 200, `"ok"`)
+			ia.Request.Headers = http.Header{"Authorization": {recordedAs}}
+
+			rec := cassette.Replay(cassette.Interactions{ia}, cassette.WithMatcher(cassette.MatchRequest(cassette.CompareHeaders())))
+
+			headers := http.Header{}
+			if sent != "" {
+				headers.Set("Authorization", sent)
+			}
+
+			if _, err := call(t, rec, "GET", "https://api.example.com/feed", "", headers); (err == nil) != match {
+				t.Errorf("recorded %q, sent %q: got %v, want a match: %t", recordedAs, sent, err, match)
+			}
+		}
+	}
+}
+
 func TestReplay_RecordMisses(t *testing.T) {
 	t.Parallel()
 

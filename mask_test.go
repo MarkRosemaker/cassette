@@ -69,6 +69,27 @@ func TestMask_HeadersBasicAuth(t *testing.T) {
 	}
 }
 
+// TestMask_HeadersAnyScheme covers that an API's own scheme stays visible too, as DeepL's does.
+func TestMask_HeadersAnyScheme(t *testing.T) {
+	ias := Interactions{{
+		Request: Request{Headers: http.Header{
+			"Authorization":       {"DeepL-Auth-Key 11111111-2222-3333-4444-555555555555:fx"},
+			"Proxy-Authorization": {"no-scheme-here"},
+		}},
+	}}
+
+	ias.Mask()
+
+	want := "DeepL-Auth-Key " + strings.Repeat("*", len("11111111-2222-3333-4444-555555555555:fx"))
+	if got := ias[0].Request.Headers.Get("Authorization"); got != want || !IsMasked(got) {
+		t.Errorf("Authorization = %q, want %q, masked", got, want)
+	}
+
+	if got := ias[0].Request.Headers.Get("Proxy-Authorization"); got != strings.Repeat("*", len("no-scheme-here")) {
+		t.Errorf("Proxy-Authorization = %q", got)
+	}
+}
+
 func TestMask_Body(t *testing.T) {
 	for _, tc := range []struct {
 		name string
