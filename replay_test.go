@@ -262,6 +262,34 @@ func TestReplay_AuthorizationMaskedWhole(t *testing.T) {
 	}
 }
 
+// TestReplay_MaskedBody: a credential a recording masks in a JSON body matches whatever a request sends in its place,
+// however deep, and nothing else about the body may differ.
+func TestReplay_MaskedBody(t *testing.T) {
+	t.Parallel()
+
+	const rec = `{"api_secret":"********","tags":["a","****"],"user":{"id":"00000000-0000-0000-0000-000000000000","n":1}}`
+
+	for name, c := range map[string]struct {
+		sent  string
+		match bool
+	}{
+		"the credentials sent":  {`{"user":{"n":1,"id":"11111111-2222-3333-4444-555555555555"},"tags":["a","b"],"api_secret":"s3cr3t"}`, true},
+		"as recorded":           {rec, true},
+		"another value":         {`{"api_secret":"s3cr3t","tags":["x","b"],"user":{"id":"11111111-2222-3333-4444-555555555555","n":1}}`, false},
+		"another number":        {`{"api_secret":"s3cr3t","tags":["a","b"],"user":{"id":"11111111-2222-3333-4444-555555555555","n":2}}`, false},
+		"a member more":         {`{"api_secret":"s3cr3t","tags":["a","b"],"user":{"id":"x","n":1},"extra":true}`, false},
+		"an element fewer":      {`{"api_secret":"s3cr3t","tags":["a"],"user":{"id":"x","n":1}}`, false},
+		"no string for the key": {`{"api_secret":42,"tags":["a","b"],"user":{"id":"x","n":1}}`, false},
+		"no JSON":               {`api_secret=s3cr3t`, false},
+	} {
+		rt := cassette.Replay(cassette.Interactions{recorded(t, "POST", "https://api.example.com/tags", rec, 200, `"ok"`)})
+
+		if _, err := call(t, rt, "POST", "https://api.example.com/tags", c.sent, nil); (err == nil) != c.match {
+			t.Errorf("%s: got %v, want a match: %t", name, err, c.match)
+		}
+	}
+}
+
 func TestReplay_RecordMisses(t *testing.T) {
 	t.Parallel()
 
