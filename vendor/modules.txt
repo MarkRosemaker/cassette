@@ -1,6 +1,6 @@
 # cloud.google.com/go v0.123.0
 ## explicit; go 1.24.0
 cloud.google.com/go/civil
-# github.com/MarkRosemaker/jsonutil v0.0.0-20261224224901-5b6ad840d204
+# github.com/MarkRosemaker/jsonutil v0.0.0-20261225195729-3c4f7b9d976b
 ## explicit; go 1.27
 github.com/MarkRosemaker/jsonutil
