@@ -9,7 +9,7 @@
 		"testing",
 		"vcr"
 	],
-	"coverage": 88.1,
+	"coverage": 88.4,
 	"devtoolVersion": "v0.0.0-20261225101955-139e50796cf1",
 	"reviewed": "2026-12-25T10:24:38Z",
 	"kind": "library",
