@@ -556,3 +556,18 @@ func TestMask_CredentialHeaders(t *testing.T) {
 		t.Errorf("query is %q, want a cursor kept", got)
 	}
 }
+
+// An API may answer with the caller's own credentials, as Habitica does with the user a spell is cast by.
+func TestMask_CredentialsInAnswer(t *testing.T) {
+	t.Parallel()
+
+	ia := &Interaction{Response: Response{Body: Body(
+		`{"user":{"apiToken":"b1946ac9-2492-4d23-8f2a-7c1f5d0e6a11","auth_token":"s3cr3t","pushDevices":[{"regId":"cEV:APA91b","type":"android"}]}}`,
+	)}}
+	ia.Mask()
+
+	want := `{"user":{"apiToken":"00000000-0000-0000-0000-000000000000","auth_token":"******","pushDevices":[{"regId":"**********","type":"android"}]}}`
+	if got := string(ia.Response.Body); got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
